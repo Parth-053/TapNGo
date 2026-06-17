@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YatraAI Ticket - {{bookingId}}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+    .ticket { max-width: 680px; margin: 0 auto; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .header { background: linear-gradient(135deg, #6C63FF, #4ECDC4); padding: 24px; color: white; }
+    .header h1 { font-size: 28px; font-weight: 800; letter-spacing: 1px; }
+    .header p { opacity: 0.85; font-size: 13px; margin-top: 4px; }
+    .booking-id { background: rgba(255,255,255,0.2); display: inline-block; padding: 6px 16px; border-radius: 20px; font-size: 14px; font-weight: 700; margin-top: 12px; }
+    .status-badge { float: right; background: #00E676; color: #000; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; margin-top: 12px; }
+    .route-section { padding: 24px; background: #FAFAFA; border-bottom: 2px dashed #E0E0E0; }
+    .route-row { display: flex; align-items: center; justify-content: space-between; }
+    .city { text-align: center; flex: 1; }
+    .city-name { font-size: 26px; font-weight: 800; color: #1A1A2E; }
+    .city-label { font-size: 11px; color: #888; text-transform: uppercase; margin-top: 4px; }
+    .city-time { font-size: 18px; font-weight: 700; color: #6C63FF; margin-top: 6px; }
+    .route-arrow { flex: 0 0 80px; text-align: center; }
+    .route-arrow .line { height: 2px; background: #6C63FF; margin: 8px 0; }
+    .route-arrow .duration { font-size: 11px; color: #888; }
+    .bus-icon { font-size: 20px; }
+    .details-section { padding: 20px 24px; }
+    .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .detail-item label { font-size: 10px; text-transform: uppercase; color: #AAA; letter-spacing: 0.5px; }
+    .detail-item p { font-size: 14px; font-weight: 600; color: #333; margin-top: 3px; }
+    .divider { border: none; border-top: 1px solid #F0F0F0; margin: 4px 0; }
+    .passengers-section { padding: 0 24px 20px; }
+    .section-title { font-size: 12px; text-transform: uppercase; color: #888; letter-spacing: 1px; margin-bottom: 12px; font-weight: 700; }
+    .passenger-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #F5F5F5; }
+    .passenger-name { font-weight: 600; font-size: 14px; color: #333; }
+    .passenger-info { font-size: 12px; color: #888; }
+    .seat-badge { background: #6C63FF; color: white; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+    .qr-section { padding: 20px 24px; text-align: center; border-top: 2px dashed #E0E0E0; background: #FAFAFA; }
+    .qr-section img { width: 120px; height: 120px; }
+    .qr-label { font-size: 11px; color: #AAA; margin-top: 8px; }
+    .footer { background: #1A1A2E; color: white; padding: 16px 24px; text-align: center; }
+    .footer p { font-size: 11px; opacity: 0.7; }
+    .footer strong { color: #6C63FF; }
+    .amount-section { padding: 16px 24px; background: #F8F7FF; border-top: 1px solid #E8E6FF; }
+    .amount-row { display: flex; justify-content: space-between; font-size: 13px; color: #666; margin-bottom: 6px; }
+    .amount-row.total { font-weight: 800; font-size: 16px; color: #1A1A2E; border-top: 1px solid #E0E0E0; padding-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="ticket">
+    <!-- Header -->
+    <div class="header">
+      <h1>🚌 YatraAI</h1>
+      <p>Your AI-Powered Bus Booking</p>
+      <span class="booking-id">{{bookingId}}</span>
+      <span class="status-badge">✓ CONFIRMED</span>
+    </div>
+
+    <!-- Route -->
+    <div class="route-section">
+      <div class="route-row">
+        <div class="city">
+          <div class="city-name">{{source}}</div>
+          <div class="city-label">Departure</div>
+          <div class="city-time">{{departureTime}}</div>
+        </div>
+        <div class="route-arrow">
+          <div class="bus-icon">🚌</div>
+          <div class="line"></div>
+          <div class="duration">{{duration}}</div>
+        </div>
+        <div class="city">
+          <div class="city-name">{{destination}}</div>
+          <div class="city-label">Arrival</div>
+          <div class="city-time">{{arrivalTime}}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Journey Details -->
+    <div class="details-section">
+      <div class="details-grid">
+        <div class="detail-item">
+          <label>Travel Date</label>
+          <p>{{travelDate}}</p>
+        </div>
+        <div class="detail-item">
+          <label>Bus Name</label>
+          <p>{{busName}}</p>
+        </div>
+        <div class="detail-item">
+          <label>Bus Type</label>
+          <p>{{busType}}</p>
+        </div>
+        <div class="detail-item">
+          <label>Operator</label>
+          <p>{{operatorName}}</p>
+        </div>
+        <div class="detail-item">
+          <label>Boarding Point</label>
+          <p>{{boardingPoint}}</p>
+        </div>
+        <div class="detail-item">
+          <label>Dropping Point</label>
+          <p>{{droppingPoint}}</p>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider" />
+
+    <!-- Passengers -->
+    <div class="passengers-section">
+      <div class="section-title">Passengers</div>
+      {{passengers}}
+    </div>
+
+    <!-- Amount -->
+    <div class="amount-section">
+      <div class="amount-row">
+        <span>Bus Fare</span>
+        <span>₹{{providerFare}}</span>
+      </div>
+      <div class="amount-row">
+        <span>Platform Fee</span>
+        <span>₹{{platformFee}}</span>
+      </div>
+      <div class="amount-row total">
+        <span>Total Paid</span>
+        <span>₹{{totalAmount}}</span>
+      </div>
+    </div>
+
+    <!-- QR Code -->
+    <div class="qr-section">
+      <img src="{{qrCodeBase64}}" alt="QR Code" />
+      <div class="qr-label">Scan at boarding point for verification</div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <p>Booked via <strong>YatraAI</strong> | Support: support@yatraai.com</p>
+      <p style="margin-top:4px">This is a computer-generated ticket. No signature required.</p>
+    </div>
+  </div>
+</body>
+</html>
