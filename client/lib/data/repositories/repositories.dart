@@ -15,7 +15,6 @@ class AuthRepository {
     return res['data'];
   }
 
-  // FIX: Yahan phone parameter add kiya aur API mein bheja
   Future<Map<String, dynamic>> otpVerify(String idToken, String phone) async {
     final res = await _api.post(ApiEndpoints.otpVerify, data: {
       'idToken': idToken,
@@ -41,12 +40,11 @@ class ChatRepository {
   ChatRepository(this._api);
 
   Future<({String sessionId, ChatMessage message})> sendMessage(
-    String message, {String? sessionId, List<Map<String,String>>? history}
+    String message, {String? sessionId}
   ) async {
     final res = await _api.post(ApiEndpoints.chatMessage, data: {
       'message': message,
       if (sessionId != null) 'sessionId': sessionId,
-      if (history != null) 'history': history,
     });
     return (
       sessionId: res['data']['sessionId'] as String,
@@ -59,9 +57,20 @@ class ChatRepository {
     return List<Map<String,dynamic>>.from(res['data']);
   }
 
-  Future<List<dynamic>> getChatHistory() async {
+  // Naya function: Drawer mein history dikhane ke liye
+  Future<List<ChatSessionSummary>> getChatHistoryList() async {
     final res = await _api.get(ApiEndpoints.chatHistory);
-    return res['data'];
+    final list = res['data'] as List;
+    return list.map((e) => ChatSessionSummary.fromJson(e)).toList();
+  }
+
+  // Naya function: Purani chat open karne ke liye
+  Future<List<ChatMessage>> getSessionMessages(String sessionId) async {
+    final res = await _api.get(ApiEndpoints.chatHistory, queryParams: {'sessionId': sessionId});
+    final data = res['data'];
+    if (data == null || data['messages'] == null) return [];
+    final list = data['messages'] as List;
+    return list.map((m) => ChatMessage.fromApiResponse(m)).toList(); 
   }
 }
 

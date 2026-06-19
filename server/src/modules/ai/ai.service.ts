@@ -13,14 +13,14 @@ export interface ChatMessage {
 export interface AiChatResponse {
   message: string; // AI text response
   action: string; // What should the app do
-  data?: unknown; // Bus results, seat layout, etc (Replaced 'any' with 'unknown')
+  data?: unknown; // Bus results, seat layout, updatedState, etc.
   quickReplies?: string[]; // Suggested next messages
 }
 
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name);
-  private model: GenerativeModel; // Strict typing applied
+  private model: GenerativeModel;
 
   constructor(
     private configService: ConfigService,
@@ -28,10 +28,10 @@ export class AiService {
     private recommendationAgent: RecommendationAgent,
     private busesService: BusesService,
   ) {
-    const apiKey = configService.get<string>('GEMINI_API_KEY') || ''; // Handled undefined case
+    const apiKey = configService.get<string>('GEMINI_API_KEY') || '';
     const genAI = new GoogleGenerativeAI(apiKey);
     this.model = genAI.getGenerativeModel({
-      model: configService.get<string>('GEMINI_MODEL', 'gemini-2.0-flash'),
+      model: configService.get<string>('GEMINI_MODEL', 'gemini-1.5-flash'), // Updated to stable version
     });
   }
 
@@ -40,21 +40,57 @@ export class AiService {
     userMessage: string,
     conversationHistory: ChatMessage[],
     userId: string,
+    previousState: Record<string, any> = {}, // FIX: Accept previous state
   ): Promise<AiChatResponse> {
     this.logger.log(`Processing message from user ${userId}: "${userMessage}"`);
 
-    // Step 1: Extract Intent
-    const intent = await this.intentAgent.extractIntent(userMessage);
-    this.logger.log(`Intent: ${intent.intent}`);
+    // Step 1: Extract Intent from the latest message
+    const rawIntent = await this.intentAgent.extractIntent(userMessage);
 
-    // Step 2: Route based on intent
-    switch (intent.intent) {
+    // Safely cast previousState to avoid ESLint 'any' assignment errors
+    const prevState = previousState as Partial<ExtractedIntent>;
+
+    // FIX (State Merging): Combine newly extracted data with existing context
+    const mergedIntent: ExtractedIntent = {
+      ...rawIntent,
+      // If AI didn't find a field in the current message, fallback to previous state safely
+      source: rawIntent.source || prevState.source || null,
+      destination: rawIntent.destination || prevState.destination || null,
+      travelDate: rawIntent.travelDate || prevState.travelDate || null,
+      timePreference:
+        rawIntent.timePreference || prevState.timePreference || null,
+      busType: rawIntent.busType || prevState.busType || null,
+      maxFare: rawIntent.maxFare || prevState.maxFare || null,
+      passengers: rawIntent.passengers || prevState.passengers || null,
+      // We will recalculate missing fields below based on the merged data
+      missingFields: [],
+      clarificationNeeded: false,
+    };
+
+    // Calculate missing fields specifically for booking intent
+    if (['book_bus', 'search_bus'].includes(mergedIntent.intent)) {
+      const missingFields: string[] = [];
+      if (!mergedIntent.source) missingFields.push('source');
+      if (!mergedIntent.destination) missingFields.push('destination');
+      if (!mergedIntent.travelDate) missingFields.push('travelDate');
+
+      mergedIntent.missingFields = missingFields;
+      mergedIntent.clarificationNeeded = missingFields.length > 0;
+    }
+
+    // Wrapped in a new line for Prettier formatting rules
+    this.logger.log(
+      `Merged Intent: ${mergedIntent.intent} | Source: ${mergedIntent.source} | Dest: ${mergedIntent.destination} | Date: ${mergedIntent.travelDate}`,
+    );
+
+    // Step 2: Route based on the merged intent
+    switch (mergedIntent.intent) {
       case 'greeting':
         return this.handleGreeting(userMessage);
 
       case 'book_bus':
       case 'search_bus':
-        return this.handleBusSearch(userMessage, intent);
+        return this.handleBusSearch(userMessage, mergedIntent); // Pass merged state
 
       case 'cancel_booking':
         return this.handleCancelIntent();
@@ -94,13 +130,26 @@ export class AiService {
   // ─── Bus Search Handler ───────────────────────────────────────────────────
   private async handleBusSearch(
     userMessage: string,
-    intent: ExtractedIntent, // Replaced 'any' with strict type
+    intent: ExtractedIntent,
   ): Promise<AiChatResponse> {
-    // If fields are missing, ask for clarification
+    // FIX: Dynamic Clarification Messages & Saving State
     if (intent.clarificationNeeded) {
+      let clarificationMsg = 'Please provide more details.';
+
+      if (!intent.source && !intent.destination) {
+        clarificationMsg = 'From which city to which city are you travelling?';
+      } else if (!intent.source) {
+        clarificationMsg = `Where are you travelling to ${intent.destination} from?`;
+      } else if (!intent.destination) {
+        clarificationMsg = `Where are you going from ${intent.source}?`;
+      } else if (!intent.travelDate) {
+        clarificationMsg = `On which date would you like to travel from ${intent.source} to ${intent.destination}?`;
+      }
+
       return {
-        message: intent.clarificationMessage || 'Please provide more details.',
+        message: clarificationMsg,
         action: 'AWAIT_INPUT',
+        data: { updatedState: intent }, // FIX: Send state back to ChatService to save
         quickReplies: this.getClarificationQuickReplies(intent.missingFields),
       };
     }
@@ -120,6 +169,7 @@ export class AiService {
         return {
           message: `Sorry, no buses found from ${intent.source} to ${intent.destination} on ${intent.travelDate}. Would you like to try a different date?`,
           action: 'NO_RESULTS',
+          data: { updatedState: intent }, // FIX: Preserve state even if search fails
           quickReplies: [
             'Try tomorrow',
             'Try different date',
@@ -148,6 +198,7 @@ export class AiService {
             destination: intent.destination,
             travelDate: intent.travelDate,
           },
+          updatedState: intent, // FIX: Pass final state for booking flow
         },
         quickReplies: [
           '🔽 Sort by price',

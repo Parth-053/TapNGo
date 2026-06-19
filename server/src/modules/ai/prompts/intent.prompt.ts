@@ -19,6 +19,7 @@ Extract the following from the user message and return ONLY valid JSON:
 }
 
 Rules:
+- CRITICAL: ONLY extract data explicitly mentioned in the CURRENT user message. If a piece of information is NOT in the current message, you MUST return null for that field. DO NOT guess or assume context.
 - Today's date: {TODAY}
 - "tomorrow" = {TOMORROW}, "today" = {TODAY}
 - "next week" = {NEXT_WEEK}
@@ -49,19 +50,19 @@ Examples:
   "clarificationMessage": null
 }
 
-"Need cheapest bus to Rajkot" →
+"tonight 10 pm" →
 {
-  "intent": "search_bus",
+  "intent": "book_bus",
   "source": null,
-  "destination": "Rajkot",
-  "travelDate": null,
-  "timePreference": null,
+  "destination": null,
+  "travelDate": "{TODAY}",
+  "timePreference": "night",
   "busType": null,
   "maxFare": null,
   "passengers": null,
-  "missingFields": ["source", "travelDate"],
+  "missingFields": ["source", "destination"],
   "clarificationNeeded": true,
-  "clarificationMessage": "Sure! From which city are you travelling, and on which date?"
+  "clarificationMessage": "Sure! From which city to which city are you travelling?"
 }
 
 Return ONLY the JSON object. No explanation, no markdown, no extra text.

@@ -33,9 +33,13 @@ export class ChatHistory {
     metadata?: {
       intent?: string;
       action?: string;
-      extractedData?: Record<string, unknown>; // Replaced 'any' with robust typing
+      extractedData?: Record<string, unknown>;
     };
   }[];
+
+  // FIX: Added activeBookingData to save the slot-filling state
+  @Prop({ type: Object, default: {} })
+  activeBookingData!: Record<string, any>;
 
   @Prop({ default: true })
   isActive!: boolean;

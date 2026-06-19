@@ -203,6 +203,47 @@ class ChatMessage {
       travelDate:   travelDate,
     );
   }
+
+  // Stored history messages only carry {role, content, timestamp, metadata}.
+  // Bus cards / quick replies are never persisted server-side, so a reloaded
+  // past session shows the AI's text only — by design, not a bug.
+  factory ChatMessage.fromHistoryJson(Map<String, dynamic> j) => ChatMessage(
+    id:        '${j['timestamp']}_${j['role']}_${j['content'].hashCode}',
+    role:      j['role'] ?? 'assistant',
+    content:   j['content'] ?? '',
+    timestamp: DateTime.tryParse(j['timestamp']?.toString() ?? '') ?? DateTime.now(),
+    action:    j['metadata']?['action'],
+  );
+}
+
+// ─── Chat Session Summary (for Drawer history list) ──────────────────────────
+class ChatSessionSummary {
+  final String sessionId;
+  final String title;
+  final DateTime lastMessageAt;
+
+  ChatSessionSummary({
+    required this.sessionId, required this.title, required this.lastMessageAt,
+  });
+
+  factory ChatSessionSummary.fromJson(Map<String, dynamic> j) {
+    final messages = (j['messages'] as List?) ?? [];
+    String title = 'New Chat';
+    for (final m in messages) {
+      if (m['role'] == 'user') {
+        final text = (m['content'] ?? '').toString().trim();
+        if (text.isNotEmpty) {
+          title = text.length > 42 ? '${text.substring(0, 42)}…' : text;
+          break;
+        }
+      }
+    }
+    return ChatSessionSummary(
+      sessionId:     j['sessionId'] ?? '',
+      title:         title,
+      lastMessageAt: DateTime.tryParse(j['lastMessageAt']?.toString() ?? '') ?? DateTime.now(),
+    );
+  }
 }
 
 // ─── Booking Model ────────────────────────────────────────────────────────────

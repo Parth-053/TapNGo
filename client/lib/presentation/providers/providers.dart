@@ -22,6 +22,10 @@ final authRepositoryProvider = Provider<AuthRepository>(
 final chatRepositoryProvider = Provider<ChatRepository>(
     (ref) => ChatRepository(ref.read(apiClientProvider)));
 
+final chatHistoryListProvider = FutureProvider.autoDispose<List<ChatSessionSummary>>((ref) {
+  return ref.read(chatRepositoryProvider).getChatHistoryList();
+});
+
 final busRepositoryProvider = Provider<BusRepository>(
     (ref) => BusRepository(ref.read(apiClientProvider)));
 
@@ -121,11 +125,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  // FIX: Yahan phone parameter accept kiya
+  // FIX: OTP validation accepts phone number correctly
   Future<bool> verifyOtp(String firebaseIdToken, String phone) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      // FIX: Yahan repo ko phone variable pass kiya
       final data = await _repo.otpVerify(firebaseIdToken, phone);
       await _saveSession(data);
       return true;
@@ -155,34 +158,39 @@ class AuthNotifier extends StateNotifier<AuthState> {
 class ChatState {
   final List<ChatMessage> messages;
   final bool isTyping;
+  final bool isLoadingSession;
   final String? sessionId;
   final String? error;
   final List<Map<String, dynamic>> suggestions;
 
   const ChatState({
-    this.messages = const [], this.isTyping = false,
+    this.messages = const [], this.isTyping = false, this.isLoadingSession = false,
     this.sessionId, this.error, this.suggestions = const [],
   });
 
   ChatState copyWith({
-    List<ChatMessage>? messages, bool? isTyping, String? sessionId,
-    String? error, List<Map<String, dynamic>>? suggestions,
+    List<ChatMessage>? messages, bool? isTyping, bool? isLoadingSession,
+    String? sessionId, String? error, List<Map<String, dynamic>>? suggestions,
   }) => ChatState(
-    messages:    messages    ?? this.messages,
-    isTyping:    isTyping    ?? this.isTyping,
-    sessionId:   sessionId   ?? this.sessionId,
-    error:       error,
-    suggestions: suggestions ?? this.suggestions,
+    messages:         messages         ?? this.messages,
+    isTyping:         isTyping         ?? this.isTyping,
+    isLoadingSession: isLoadingSession ?? this.isLoadingSession,
+    sessionId:        sessionId        ?? this.sessionId,
+    error:            error,
+    suggestions:      suggestions      ?? this.suggestions,
   );
 }
 
+// FIX: Removed extra 'ref' parameter to solve the positional argument error
 final chatProvider = StateNotifierProvider<ChatNotifier, ChatState>((ref) {
-  return ChatNotifier(ref.read(chatRepositoryProvider));
+  return ChatNotifier(ref.read(chatRepositoryProvider)); 
 });
 
 class ChatNotifier extends StateNotifier<ChatState> {
   final ChatRepository _repo;
-  ChatNotifier(this._repo) : super(const ChatState()) {
+  
+  // FIX: Removed the extra argument requirement
+  ChatNotifier(this._repo) : super(const ChatState()) { 
     _loadSuggestions();
   }
 
@@ -195,9 +203,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
   Future<void> sendMessage(String text) async {
     final userMsg = ChatMessage.user(text);
-    final history = state.messages.map((m) =>
-        {'role': m.role, 'content': m.content}).toList();
-
+    
     state = state.copyWith(
       messages: [...state.messages, userMsg],
       isTyping: true, error: null,
@@ -205,7 +211,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
 
     try {
       final result = await _repo.sendMessage(
-        text, sessionId: state.sessionId, history: history,
+        text, sessionId: state.sessionId, // history hat gaya hai
       );
       state = state.copyWith(
         messages:  [...state.messages, result.message],
@@ -217,7 +223,22 @@ class ChatNotifier extends StateNotifier<ChatState> {
     }
   }
 
-  void clearChat() => state = const ChatState();
+  Future<void> loadSession(String sessionId) async {
+    state = ChatState(isLoadingSession: true, suggestions: state.suggestions);
+    try {
+      final messages = await _repo.getSessionMessages(sessionId);
+      state = ChatState(
+        messages: messages, sessionId: sessionId, suggestions: state.suggestions,
+      );
+    } catch (e) {
+      state = ChatState(
+        suggestions: state.suggestions,
+        error: 'Could not load this conversation',
+      );
+    }
+  }
+
+  void clearChat() => state = ChatState(suggestions: state.suggestions);
 }
 
 // ── Bus Provider ───────────────────────────────────────────────────────────

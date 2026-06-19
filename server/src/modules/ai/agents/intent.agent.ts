@@ -34,7 +34,7 @@ export class IntentAgent {
     const apiKey = configService.get<string>('GEMINI_API_KEY') || ''; // Handled undefined case
     this.genAI = new GoogleGenerativeAI(apiKey);
     this.model = this.genAI.getGenerativeModel({
-      model: configService.get<string>('GEMINI_MODEL', 'gemini-2.0-flash'),
+      model: configService.get<string>('GEMINI_MODEL', 'gemini-1.5-flash'),
     });
   }
 

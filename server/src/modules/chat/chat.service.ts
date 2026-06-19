@@ -34,6 +34,7 @@ export class ChatService {
         sessionId: currentSessionId,
         messages: [],
         lastMessageAt: new Date(),
+        activeBookingData: {}, // FIX: Initialize empty state for new session
       });
     }
 
@@ -43,12 +44,19 @@ export class ChatService {
       content: m.content,
     }));
 
-    // Call AI
+    // Call AI (FIX: Pass the active state to the AI service safely typed)
     const aiResponse = await this.aiService.processMessage(
       message,
       history,
       userId,
+      session.activeBookingData as Record<string, unknown>,
     );
+
+    // FIX: Extract updated state from AI response safely or keep old state
+    const responseData = aiResponse.data as Record<string, unknown> | undefined;
+    const updatedBookingData =
+      (responseData?.updatedState as Record<string, unknown>) ||
+      (session.activeBookingData as Record<string, unknown>);
 
     // Persist both user message and AI response
     const now = new Date();
@@ -75,7 +83,10 @@ export class ChatService {
             ],
           },
         },
-        $set: { lastMessageAt: now },
+        $set: {
+          lastMessageAt: now,
+          activeBookingData: updatedBookingData, // FIX: Save the updated state permanently
+        },
       },
     );
 

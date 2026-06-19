@@ -4,7 +4,7 @@ import '../../presentation/screens/splash/splash_screen.dart';
 import '../../presentation/screens/onboarding/onboarding_screen.dart';
 import '../../presentation/screens/auth/login_screen.dart';
 import '../../presentation/screens/auth/otp_screen.dart';
-import '../../presentation/screens/home/home_screen.dart';
+// FIX: home_screen.dart ka import hata diya gaya hai
 import '../../presentation/screens/chat/chat_screen.dart';
 import '../../presentation/screens/bus_search/bus_results_screen.dart';
 import '../../presentation/screens/seat_selection/seat_selection_screen.dart';
@@ -22,8 +22,8 @@ class AppRoutes {
   static const String onboarding          = '/onboarding';
   static const String login               = '/login';
   static const String otp                 = '/otp';
-  static const String home                = '/home';
-  static const String chat                = '/chat';
+  static const String home                = '/home'; // Ye ab ChatScreen ko represent karega
+  // FIX: '/chat' route hata diya gaya hai
   static const String busResults          = '/bus-results';
   static const String seatSelection       = '/seat-selection';
   static const String passengerDetails    = '/passenger-details';
@@ -58,7 +58,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.onboarding,builder: (c, s) => const OnboardingScreen()),
       GoRoute(path: AppRoutes.login,     builder: (c, s) => const LoginScreen()),
       
-      // FIX: Updated OTP route to accept Map containing phone and verificationId
       GoRoute(
         path: AppRoutes.otp,       
         builder: (c, s) {
@@ -70,8 +69,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       
-      GoRoute(path: AppRoutes.home,      builder: (c, s) => const HomeScreen()),
-      GoRoute(path: AppRoutes.chat,      builder: (c, s) => const ChatScreen()),
+      // FIX: home route seedha ChatScreen open karega
+      GoRoute(path: AppRoutes.home,      builder: (c, s) => const ChatScreen()),
+      
       GoRoute(
         path: AppRoutes.busResults,
         builder: (c, s) {
