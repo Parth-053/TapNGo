@@ -1,0 +1,5 @@
+ninja: Entering directory `/Users/parth/.pub-cache/hosted/pub.dev/jni-1.0.0/android/.cxx/Debug/6d535f13/arm64-v8a'
+[1/4] Building C object CMakeFiles/jni.dir/include/dart_api_dl.c.o
+[2/4] Building C object CMakeFiles/jni.dir/dartjni.c.o
+[3/4] Building C object CMakeFiles/jni.dir/third_party/global_jni_env.c.o
+[4/4] Linking C shared library /Users/parth/Desktop/TapnGo/client/build/jni/intermediates/cxx/Debug/6d535f13/obj/arm64-v8a/libdartjni.so
